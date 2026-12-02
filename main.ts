@@ -3,11 +3,11 @@ const{MAKEFUN_INPUT_DIR:I='/input',MAKEFUN_OUTPUT_DIR:O='/output'}=process.env;
 const TOK=/\s*(?:(\d+(?:\.\d+)?)|("(?:[^"]|"")*")|(\$?[A-Z]\$?[1-9]\d{0,2}(?::\$?[A-Z]\$?[1-9]\d{0,2})?)(?![\w.(])|([A-Za-z_][\w.]*)|(<>|<=|>=|[-+*/^&=<>%(),]))/y;
 const at=s=>[s.charCodeAt(0)-64,+s.slice(1)],er=c=>({e:c}),isE=v=>v!==null&&typeof v==='object'&&v.e!==undefined,T=(v,t)=>typeof v===t,E2=(v,f)=>isE(v)?v:f(v);
 const[V,D0,RF,NM,NA,NU,CI]='#VALUE! #DIV/0! #REF! #NAME? #N/A #NUM! #CIRC!'.split(' ').map(er);
-let RS=[];
-function parse(src){const ts=[];let m,i=0;RS=[];while(m=TOK.exec(src))ts.push(m);
+let RF=[];
+function parse(src){const ts=[];let m,i=0;RF=[];while(m=TOK.exec(src))ts.push(m);
 const op=v=>ts[i]?.[5]===v;
 const prim=()=>{const t=ts[i++];if(t[1])return['l',+t[1]];if(t[2])return['l',t[2].slice(1,-1).replaceAll('""','"')];
-if(t[3]){const[p,q=p]=t[3].replaceAll('$','').split(':').map(at),g={c1:Math.min(p[0],q[0]),r1:Math.min(p[1],q[1]),c2:Math.max(p[0],q[0]),r2:Math.max(p[1],q[1])};RS.push(g);return['g',g,p===q];}
+if(t[3]){const[p,q=p]=t[3].replaceAll('$','').split(':').map(at),g={c1:Math.min(p[0],q[0]),r1:Math.min(p[1],q[1]),c2:Math.max(p[0],q[0]),r2:Math.max(p[1],q[1])};RF.push(g);return['g',g,p===q];}
 if(t[4]){const w=t[4].toUpperCase(),args=[];if(!op('('))return['TRUE','FALSE'].includes(w)?['l',w==='TRUE']:['w',w];for(i++;!op(')');op(',')&&i++)args.push(E(0));i++;return['f',w,args];}
 const e=E(0);i++;return e;};
 const un=()=>{let a=op('-')||op('+')?['n',ts[i++][5],un()]:prim();for(;op('%');i++)a=['p',a];return a;};
@@ -15,7 +15,7 @@ const PR={'^':5,'*':4,'/':4,'+':3,'-':3,'&':2,'=':1,'<>':1,'<':1,'>':1,'<=':1,'>
 const E=r=>{let a=un();while(ts[i]&&PR[ts[i][5]]>r){const o=ts[i++][5];a=['b',o,a,E(PR[o])];}return a;};return E(0);}
 function W(text){const cells=new Map(),order=[];
 for(const line of text.split('\n'))if(line){const[ref,s]=line.split('\t'),[c,r]=at(ref),x={};
-if(s[0]==='=')(x.ast=parse(s.slice(1))),x.refs=RS,order.push(ref);else x.v=s[0]==="'"?s.slice(1):s==='TRUE'?true:s==='FALSE'?false:/^-?\d+(\.\d+)?$/.test(s)?+s:s;cells.set(r*32+c,x);}
+if(s[0]==='=')(x.ast=parse(s.slice(1))),x.refs=RF,order.push(ref);else x.v=s[0]==="'"?s.slice(1):s==='TRUE'?true:s==='FALSE'?false:/^-?\d+(\.\d+)?$/.test(s)?+s:s;cells.set(r*32+c,x);}
 const circ={},deps={},each=(q,f)=>{for(let r=q.r1;r<=q.r2;r++)for(let c=q.c1;c<=q.c2;c++)f(r*32+c,c,r);};
 for(const[k,x]of cells)if(x.ast){const out=new Set();for(const q of x.refs)each(q,k2=>{const y=cells.get(k2);if(y&&y.ast)out.add(k2);});deps[k]=out;}
 const reach=(f,t,s)=>{for(const x of deps[f]??[])if(x===t||!s[x]&&(s[x]=1)&&reach(x,t,s))return 1;};
